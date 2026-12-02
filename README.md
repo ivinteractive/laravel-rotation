@@ -152,6 +152,15 @@ The `IvInteractive\Rotation\Listeners\SendFinishedNotification` event listener i
 composer test
 ```
 
+## Version compatibility
+
+This package supports PHP versions up through the end of security support, along with compatible Laravel versions.
+
+| Package | Laravel   | PHP  |
+|---------|-----------|------|
+| 1.3.x     | 11.x-13.x | ^8.2 |
+| 1.2.x     | 10.x-13.x      | ^8.1 |
+
 ### Changelog
 
 Please see [CHANGELOG](CHANGELOG.md) for more information what has changed recently.
