@@ -5,6 +5,7 @@ namespace IvInteractive\Rotation\Listeners;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use IvInteractive\Rotation\Events\ReencryptionFinished;
 use IvInteractive\Rotation\Exceptions\ConfigurationException;
+use IvInteractive\Rotation\Notifications\Notifiable;
 use IvInteractive\Rotation\Notifications\ReencryptionFinishedNotification;
 
 class SendFinishedNotification implements ShouldQueue
@@ -21,6 +22,11 @@ class SendFinishedNotification implements ShouldQueue
             }
 
             $notifiable = app($notifiableClass);
+
+            if (! $notifiable instanceof Notifiable) {
+                throw new ConfigurationException('The notifiable class must be an instance of the \IvInteractive\Rotation\Notifications\Notifiable class. (config path: rotation.notifiable)');
+            }
+
             $notifiable->notify(new ReencryptionFinishedNotification($event->batchData));
         }
     }

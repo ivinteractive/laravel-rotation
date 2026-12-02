@@ -78,9 +78,6 @@ class RotateKey extends KeyGenerateCommand
             $this->batch = $this->rotater->makeBatch((bool) $this->option('horizon'));
 
             foreach ($columns as $col) {
-                if (! is_string($col)) {
-                    throw new ConfigurationException($columnFormatExceptionMessage);
-                }
                 $this->queueToBatch($col);
             }
 

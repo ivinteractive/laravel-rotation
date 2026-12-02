@@ -93,7 +93,10 @@ class Rotater implements RotatesApplicationKey
      */
     public function rotateRecord(\stdClass $record): void
     {
-        if ($reencrypted = $this->reencrypt($record->{$this->getColumn()})) {
+        /** @var string */
+        $value = $record->{$this->getColumn()};
+
+        if ($reencrypted = $this->reencrypt($value)) {
             app('db')->table($this->getTable())
                 ->where($this->getPrimaryKey(), $record->{$this->getPrimaryKey()})
                 ->update([
@@ -259,7 +262,10 @@ class Rotater implements RotatesApplicationKey
 
         static::refreshConfig($batch);
 
-        event(new ReencryptionFinished($batch->toArray()));
+        /** @var array<string, mixed> */
+        $batchData = $batch->toArray();
+
+        event(new ReencryptionFinished($batchData));
     }
 
     /**
