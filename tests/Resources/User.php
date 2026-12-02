@@ -4,6 +4,7 @@ namespace IvInteractive\Rotation\Tests\Resources;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use IvInteractive\Rotation\Tests\Database\Factories\UserFactory;
 
 class User extends Model
 {
@@ -17,7 +18,7 @@ class User extends Model
 
     protected static function newFactory()
     {
-        return \IvInteractive\Rotation\Tests\Database\Factories\UserFactory::new();
+        return UserFactory::new();
     }
 
     // public function getDobAttribute($value)

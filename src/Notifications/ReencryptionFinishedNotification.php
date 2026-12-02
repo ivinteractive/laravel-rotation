@@ -2,31 +2,33 @@
 
 namespace IvInteractive\Rotation\Notifications;
 
-use DateTime;
 use Carbon\CarbonImmutable;
+use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use IvInteractive\Rotation\Exceptions\ConfigurationException;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use IvInteractive\Rotation\Exceptions\ConfigurationException;
 
 class ReencryptionFinishedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
     /** @param array<string, mixed> $batchData */
-    public function __construct(public array $batchData){}
+    public function __construct(public array $batchData) {}
 
     /**
      * Get the notification's delivery channels.
-     * @param  object  $notifiable
+     *
      * @return array<mixed>
      */
     public function via(object $notifiable): array
     {
         $channels = config('rotation.notification.channels', []);
 
-        if (!is_array($channels)) {
+        if (! is_array($channels)) {
             throw new ConfigurationException('The notification channels for the ReencryptionFinishedNotification must be an array. (config path: rotation.notification.channels)');
         }
 
@@ -35,8 +37,6 @@ class ReencryptionFinishedNotification extends Notification implements ShouldQue
 
     /**
      * Get the mail representation of the notification.
-     * @param  object  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -48,21 +48,20 @@ class ReencryptionFinishedNotification extends Notification implements ShouldQue
             $body = trans('rotation::notification.body-no-duration');
         }
 
-        return (new MailMessage())
-                    ->subject(trans('rotation::notification.subject'))
-                    ->line($body);
+        return (new MailMessage)
+            ->subject(trans('rotation::notification.subject'))
+            ->line($body);
     }
 
     /**
      * Get a text representation of the duration to process the re-enryption batch data.
-     * @return string
      */
     protected function duration(): string
     {
         $finishedAtString = $this->batchData['finishedAt'];
         $createdAtString = $this->batchData['createdAt'];
 
-        if (!($finishedAtString instanceof CarbonImmutable) || !($createdAtString instanceof CarbonImmutable)) {
+        if (! ($finishedAtString instanceof CarbonImmutable) || ! ($createdAtString instanceof CarbonImmutable)) {
             return '';
         }
 
@@ -78,13 +77,13 @@ class ReencryptionFinishedNotification extends Notification implements ShouldQue
             'second' => (int) $diff->format('%s'),
         ];
 
-        return (new \Illuminate\Support\Collection($time))
-                    ->filter(function ($value) {
-                        return $value > 0;
-                    })
-                    ->map(function ($value, $label) {
-                        return $value.' '.\Illuminate\Support\Str::plural($label, $value);
-                    })
-                    ->join(', ', ' and ');
+        return (new Collection($time))
+            ->filter(function ($value) {
+                return $value > 0;
+            })
+            ->map(function ($value, $label) {
+                return $value.' '.Str::plural($label, $value);
+            })
+            ->join(', ', ' and ');
     }
 }

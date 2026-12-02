@@ -16,7 +16,7 @@ class Notifiable
     {
         $mail = config('rotation.notification.recipient.mail');
 
-        if (!is_null($mail) && !is_string($mail)) {
+        if (! is_null($mail) && ! is_string($mail)) {
             throw new ConfigurationException('The mail notification recipient must be a string or left empty. (config path: rotation.notification.recipient.mail)');
         }
 
@@ -30,7 +30,7 @@ class Notifiable
     {
         $slack = config('rotation.notification.recipient.slack');
 
-        if (!is_null($slack) && !is_string($slack)) {
+        if (! is_null($slack) && ! is_string($slack)) {
             throw new ConfigurationException('The Slack notification webhook must be a string or left empty. (config path: rotation.notification.recipient.slack)');
         }
 

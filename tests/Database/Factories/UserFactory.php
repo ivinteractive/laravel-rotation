@@ -3,6 +3,7 @@
 namespace IvInteractive\Rotation\Tests\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use IvInteractive\Rotation\Tests\Resources\User;
 
 class UserFactory extends Factory
 {
@@ -11,7 +12,7 @@ class UserFactory extends Factory
      *
      * @var string
      */
-    protected $model = \IvInteractive\Rotation\Tests\Resources\User::class;
+    protected $model = User::class;
 
     /**
      * Define the model's default state.

@@ -4,6 +4,4 @@ namespace IvInteractive\Rotation\Exceptions;
 
 use Exception;
 
-class CouldNotParseIdentifierException extends Exception
-{
-}
+class CouldNotParseIdentifierException extends Exception {}

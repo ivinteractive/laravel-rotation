@@ -19,20 +19,19 @@ class ReencryptionJob implements ShouldQueue
     use SerializesModels;
 
     /**
-     * @param string $columnIdentifier
-     * @param array<mixed>  $ids
+     * @param  array<mixed>  $ids
      */
     public function __construct(protected string $columnIdentifier, protected array $ids) {}
 
     public function handle(): void
     {
-        $rotater = app(RotatesApplicationKey::class, ['oldKey'=>config('rotation.old_key'), 'newKey'=>config('app.key')]);
+        $rotater = app(RotatesApplicationKey::class, ['oldKey' => config('rotation.old_key'), 'newKey' => config('app.key')]);
         $rotater->setColumnIdentifier($this->columnIdentifier);
 
         $records = app('db')->table($rotater->getTable())
-                            ->select([$rotater->getPrimaryKey(), $rotater->getColumn()])
-                            ->whereIn($rotater->getPrimaryKey(), $this->ids)
-                            ->get();
+            ->select([$rotater->getPrimaryKey(), $rotater->getColumn()])
+            ->whereIn($rotater->getPrimaryKey(), $this->ids)
+            ->get();
 
         foreach ($records as $record) {
             $rotater->rotateRecord($record);

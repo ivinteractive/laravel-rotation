@@ -5,6 +5,7 @@ namespace IvInteractive\Rotation\Listeners;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use IvInteractive\Rotation\Events\ReencryptionFinished;
 use IvInteractive\Rotation\Exceptions\ConfigurationException;
+use IvInteractive\Rotation\Notifications\ReencryptionFinishedNotification;
 
 class SendFinishedNotification implements ShouldQueue
 {
@@ -15,12 +16,12 @@ class SendFinishedNotification implements ShouldQueue
         if (config('rotation.notification')) {
             $notifiableClass = config('rotation.notifiable');
 
-            if (!is_string($notifiableClass)) {
+            if (! is_string($notifiableClass)) {
                 throw new ConfigurationException('The notifiable class must be a class string. (config path: rotation.notifiable)');
             }
 
             $notifiable = app($notifiableClass);
-            $notifiable->notify(new \IvInteractive\Rotation\Notifications\ReencryptionFinishedNotification($event->batchData));
+            $notifiable->notify(new ReencryptionFinishedNotification($event->batchData));
         }
     }
 }

@@ -4,18 +4,20 @@ namespace IvInteractive\Rotation\Tests;
 
 use Illuminate\Encryption\Encrypter;
 use IvInteractive\Rotation\Rotater;
+use IvInteractive\Rotation\RotationServiceProvider;
+use IvInteractive\Rotation\Tests\Resources\TestingServiceProvider;
 
 abstract class TestCase extends \Orchestra\Testbench\TestCase
 {
     protected $environmentKey;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
         $this->setEnvironmentKey(env('APP_KEY'));
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->artisan('config:clear');
         $this->resetCipher();
@@ -43,12 +45,12 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     protected function getPackageProviders($app)
     {
         return [
-            \IvInteractive\Rotation\Tests\Resources\TestingServiceProvider::class,
-            \IvInteractive\Rotation\RotationServiceProvider::class,
+            TestingServiceProvider::class,
+            RotationServiceProvider::class,
         ];
     }
 
-    protected function makeRotater(bool $setColumnIdentifier=true): Rotater
+    protected function makeRotater(bool $setColumnIdentifier = true): Rotater
     {
         $oldKey = Encrypter::generateKey(config('rotation.cipher.old', config('app.cipher')));
         $newKey = Encrypter::generateKey(config('rotation.cipher.new', config('app.cipher')));
@@ -62,7 +64,7 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
         return $rotater;
     }
 
-    protected function makeEncrypter($key, string $config='app.cipher')
+    protected function makeEncrypter($key, string $config = 'app.cipher')
     {
         return new Encrypter($key, config($config));
     }

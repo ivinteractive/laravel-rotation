@@ -3,18 +3,23 @@
 namespace IvInteractive\Rotation\Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use IvInteractive\Rotation\Jobs\ReencryptionJob;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class ReencryptionTest extends \IvInteractive\Rotation\Tests\TestCase
+class ReencryptionTest extends TestCase
 {
     use DatabaseMigrations;
 
     protected $rotater;
+
     protected $user;
+
     protected $userObj;
+
     protected $dob;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -25,12 +30,12 @@ class ReencryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $oldEncrypter = $this->makeEncrypter(($this->rotater->getOldEncrypter())->getKey());
 
         $this->user = User::factory()->create();
-        $this->user->update(['dob'=>$oldEncrypter->encrypt($this->dob)]);
+        $this->user->update(['dob' => $oldEncrypter->encrypt($this->dob)]);
 
         $this->userObj = app('db')->table('users')->where('id', $this->user->id)->first();
     }
 
-    public function testReencryptionDatabaseRecord()
+    public function test_reencryption_database_record()
     {
         $this->rotater->rotateRecord($this->userObj);
         $encrypter = $this->makeEncrypter(($this->rotater->getNewEncrypter())->getKey());
@@ -40,7 +45,7 @@ class ReencryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame($this->dob, $encrypter->decrypt($user->dob));
     }
 
-    public function testReencryptionThroughJob()
+    public function test_reencryption_through_job()
     {
         $oldKey = $this->rotater->getOldEncrypter()->getKey();
         $newKey = $this->rotater->getNewEncrypter()->getKey();
@@ -52,7 +57,7 @@ class ReencryptionTest extends \IvInteractive\Rotation\Tests\TestCase
 
         $encrypter = $this->makeEncrypter(($this->rotater->getNewEncrypter())->getKey());
 
-        dispatch(new \IvInteractive\Rotation\Jobs\ReencryptionJob('users.id.dob', [$this->user->id]));
+        dispatch(new ReencryptionJob('users.id.dob', [$this->user->id]));
 
         $user = $this->user->fresh();
 

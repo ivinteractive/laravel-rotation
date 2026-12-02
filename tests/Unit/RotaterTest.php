@@ -2,37 +2,39 @@
 
 namespace IvInteractive\Rotation\Tests\Unit;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class RotaterTest extends \IvInteractive\Rotation\Tests\TestCase
+class RotaterTest extends TestCase
 {
     use DatabaseMigrations;
 
     private $rotater;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
         $this->rotater = $this->makeRotater();
     }
 
-    public function testRotaterTable()
+    public function test_rotater_table()
     {
         $this->assertSame('users', $this->rotater->getTable());
     }
 
-    public function testRotaterPrimaryKey()
+    public function test_rotater_primary_key()
     {
         $this->assertSame('id', $this->rotater->getPrimaryKey());
     }
 
-    public function testRotaterColumn()
+    public function test_rotater_column()
     {
         $this->assertSame('dob', $this->rotater->getColumn());
     }
 
-    public function testDoesNotReencryptTwice()
+    public function test_does_not_reencrypt_twice()
     {
         $oldEncrypter = $this->rotater->getOldEncrypter();
 
@@ -46,9 +48,9 @@ class RotaterTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame($reencrypted, $rereencrypted);
     }
 
-    public function testThrowsDecryptException()
+    public function test_throws_decrypt_exception()
     {
-        $this->expectException(\Illuminate\Contracts\Encryption\DecryptException::class);
+        $this->expectException(DecryptException::class);
 
         $user = User::factory()->create([
             'dob' => '2000-01-01',
@@ -57,7 +59,7 @@ class RotaterTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->rotater->reencrypt($user->dob);
     }
 
-    public function testBatchConnectionConfiguration()
+    public function test_batch_connection_configuration()
     {
         $connection = 'other-connection';
 
@@ -68,7 +70,7 @@ class RotaterTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame($connection, $batch->options['connection']);
     }
 
-    public function testBatchQueueConfiguration()
+    public function test_batch_queue_configuration()
     {
         $queue = 'other-queue';
 

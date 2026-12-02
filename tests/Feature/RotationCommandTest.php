@@ -7,14 +7,15 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class RotationCommandTest extends \IvInteractive\Rotation\Tests\TestCase
+class RotationCommandTest extends TestCase
 {
     use DatabaseMigrations;
 
     public const COUNT = 5;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -24,11 +25,11 @@ class RotationCommandTest extends \IvInteractive\Rotation\Tests\TestCase
         touch(app()->environmentFilePath());
     }
 
-    public function testBatchDispatched()
+    public function test_batch_dispatched()
     {
         Bus::fake();
 
-        $this->artisan('rotation:run', ['--force'=>true]);
+        $this->artisan('rotation:run', ['--force' => true]);
 
         Bus::assertBatched(function (PendingBatch $batch) {
             return Str::startsWith($batch->name, 'reencryption_') &&
@@ -36,13 +37,13 @@ class RotationCommandTest extends \IvInteractive\Rotation\Tests\TestCase
         });
     }
 
-    public function testBatchDispatchedSeparateJobs()
+    public function test_batch_dispatched_separate_jobs()
     {
         config(['rotation.chunk_size' => 1]);
 
         Bus::fake();
 
-        $this->artisan('rotation:run', ['--force'=>true]);
+        $this->artisan('rotation:run', ['--force' => true]);
 
         Bus::assertBatched(function (PendingBatch $batch) {
             return Str::startsWith($batch->name, 'reencryption_') &&
@@ -50,36 +51,36 @@ class RotationCommandTest extends \IvInteractive\Rotation\Tests\TestCase
         });
     }
 
-    public function testCancelCommand()
+    public function test_cancel_command()
     {
         $this->artisan('rotation:run')
-             ->expectsConfirmation('Do you wish to continue?', 'no')
-             ->assertExitCode(1);
+            ->expectsConfirmation('Do you wish to continue?', 'no')
+            ->assertExitCode(1);
     }
 
-    public function testFailToSetKey()
+    public function test_fail_to_set_key()
     {
         unlink(app()->environmentFilePath());
 
-        $this->artisan('rotation:run', ['--force'=>true])
-             ->assertExitCode(1);
+        $this->artisan('rotation:run', ['--force' => true])
+            ->assertExitCode(1);
     }
 
-    public function testSetsOldKey()
+    public function test_sets_old_key()
     {
-        $this->artisan('rotation:run', ['--force'=>true]);
+        $this->artisan('rotation:run', ['--force' => true]);
         $this->assertStringContainsString('OLD_KEY='.$this->environmentKey, file_get_contents(app()->environmentFilePath()));
     }
 
-    public function testSetsMaintenanceModeSecret()
+    public function test_sets_maintenance_mode_secret()
     {
         if ($this->laravelVersion() < 9) {
             $this->markTestSkipped(
                 'The `expectsOutputToContain` method is not available.'
             );
         }
-        config(['rotation.maintenance-secret'=>true]);
-        $this->artisan('rotation:run', ['--force'=>true])
-             ->expectsOutputToContain('to view the site while it is in maintenance mode.');
+        config(['rotation.maintenance-secret' => true]);
+        $this->artisan('rotation:run', ['--force' => true])
+            ->expectsOutputToContain('to view the site while it is in maintenance mode.');
     }
 }

@@ -6,15 +6,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use IvInteractive\Rotation\Notifications\ReencryptionFinishedNotification;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class NotificationTest extends \IvInteractive\Rotation\Tests\TestCase
+class NotificationTest extends TestCase
 {
     use DatabaseMigrations;
 
     private CarbonImmutable $createdAt;
+
     private CarbonImmutable $finishedAt;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
         $this->user = User::factory()->create();
@@ -23,25 +25,25 @@ class NotificationTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->finishedAt = new CarbonImmutable('2020-01-01 01:23:45');
     }
 
-    public function testNotificationMailSubject()
+    public function test_notification_mail_subject()
     {
-        $notification = new ReencryptionFinishedNotification(['createdAt'=>$this->createdAt, 'finishedAt'=>$this->finishedAt]);
+        $notification = new ReencryptionFinishedNotification(['createdAt' => $this->createdAt, 'finishedAt' => $this->finishedAt]);
         $mail = $notification->toMail($this->user);
 
         $this->assertSame(trans('rotation::notification.subject'), $mail->subject);
     }
 
-    public function testNotificationMailDuration()
+    public function test_notification_mail_duration()
     {
-        $notification = new ReencryptionFinishedNotification(['createdAt'=>$this->createdAt, 'finishedAt'=>$this->finishedAt]);
+        $notification = new ReencryptionFinishedNotification(['createdAt' => $this->createdAt, 'finishedAt' => $this->finishedAt]);
         $mail = $notification->toMail($this->user);
 
         $this->assertStringContainsString('1 hour, 23 minutes and 45 seconds', $mail->introLines[0]);
     }
 
-    public function testNotificationMailNoDuration()
+    public function test_notification_mail_no_duration()
     {
-        $notification = new ReencryptionFinishedNotification(['createdAt'=>$this->createdAt, 'finishedAt'=>null]);
+        $notification = new ReencryptionFinishedNotification(['createdAt' => $this->createdAt, 'finishedAt' => null]);
         $mail = $notification->toMail($this->user);
 
         $this->assertStringContainsString(trans('rotation::notification.body-no-duration'), $mail->introLines[0]);

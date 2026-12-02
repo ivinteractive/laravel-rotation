@@ -12,6 +12,6 @@ class TestingServiceProvider extends ServiceProvider
 
         touch($db);
 
-        $this->loadMigrationsFrom(__DIR__ . '/../Database/migrations');
+        $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
     }
 }

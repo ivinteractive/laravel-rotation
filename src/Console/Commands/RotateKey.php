@@ -2,8 +2,12 @@
 
 namespace IvInteractive\Rotation\Console\Commands;
 
-use Illuminate\Bus\Batch;
+use Illuminate\Bus\PendingBatch;
+use Illuminate\Config\Repository;
+use Illuminate\Encryption\Encrypter;
+use Illuminate\Encryption\EncryptionServiceProvider;
 use Illuminate\Foundation\Console\KeyGenerateCommand;
+use Illuminate\Support\Str;
 use IvInteractive\Rotation\Contracts\RotatesApplicationKey;
 use IvInteractive\Rotation\Exceptions\ConfigurationException;
 use IvInteractive\Rotation\Exceptions\CouldNotParseIdentifierException;
@@ -28,10 +32,12 @@ class RotateKey extends KeyGenerateCommand
     protected $description = 'Rotate the application encryption key and update all encrypted data.';
 
     protected RotatesApplicationKey $rotater;
-    protected \Illuminate\Bus\PendingBatch $batch;
+
+    protected PendingBatch $batch;
 
     /**
      * Create a new command instance.
+     *
      * @return void
      */
     public function __construct()
@@ -41,27 +47,28 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Execute the console command.
+     *
      * @return mixed
      */
     public function handle()
     {
         $newKey = $this->generateRandomKey();
 
-        $this->rotater = app(RotatesApplicationKey::class, ['oldKey'=>config('app.key'), 'newKey'=>$newKey]);
+        $this->rotater = app(RotatesApplicationKey::class, ['oldKey' => config('app.key'), 'newKey' => $newKey]);
 
         $this->info('A new application key has been generated. Laravel Rotation will re-encrypt the following data:');
         $this->newLine();
 
         $columns = config('rotation.columns');
 
-        if (!is_array($columns)) {
+        if (! is_array($columns)) {
             throw new ConfigurationException('The list of columns to re-encrypt must be an array. (config path: rotation.columns)');
         }
 
         $columnFormatExceptionMessage = 'The columns to re-encrypt must be strings following a format of `tablename.primary_key.column`. (config path: rotation.columns)';
 
         foreach ($columns as $col) {
-            if (!is_string($col)) {
+            if (! is_string($col)) {
                 throw new ConfigurationException($columnFormatExceptionMessage);
             }
             $this->printColumnInfo($col);
@@ -71,7 +78,7 @@ class RotateKey extends KeyGenerateCommand
             $this->batch = $this->rotater->makeBatch((bool) $this->option('horizon'));
 
             foreach ($columns as $col) {
-                if (!is_string($col)) {
+                if (! is_string($col)) {
                     throw new ConfigurationException($columnFormatExceptionMessage);
                 }
                 $this->queueToBatch($col);
@@ -103,18 +110,19 @@ class RotateKey extends KeyGenerateCommand
     {
         $cipher = config('rotation.cipher.new', config('app.cipher'));
 
-        if (!is_string($cipher)) {
+        if (! is_string($cipher)) {
             throw new ConfigurationException('The new cipher must be a string. (config path: rotation.cipher.new)');
         }
 
         return 'base64:'.base64_encode(
-            \Illuminate\Encryption\Encrypter::generateKey($cipher)
+            Encrypter::generateKey($cipher)
         );
     }
 
     /**
      * Push re-encryption jobs to the queue.
-     * @param  string $column The column identifier
+     *
+     * @param  string  $column  The column identifier
      */
     protected function queueToBatch(string $column): void
     {
@@ -134,7 +142,8 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Print out information about the columns to be re-encrypted.
-     * @param  string $column The column identifier
+     *
+     * @param  string  $column  The column identifier
      */
     protected function printColumnInfo(string $column): void
     {
@@ -152,7 +161,8 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Refresh the configuration to include the new encryption key.
-     * @param  string $newKey The base64-encoded encryption key
+     *
+     * @param  string  $newKey  The base64-encoded encryption key
      */
     protected function refreshConfig(string $newKey): void
     {
@@ -171,7 +181,7 @@ class RotateKey extends KeyGenerateCommand
         });
 
         // Re-register the service provider to set the secret key
-        (new \Illuminate\Encryption\EncryptionServiceProvider(app()))->register();
+        (new EncryptionServiceProvider(app()))->register();
 
         // Restart Horizon or the queue
         if ($this->option('horizon')) {
@@ -183,15 +193,14 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Turn on maintenance mode, if enabled in configuration.
-     * @return void
      */
     protected function setMaintenanceMode(): void
     {
         if (config('rotation.maintenance')) {
             if (config('rotation.maintenance-secret')) {
-                $secret = (string) \Illuminate\Support\Str::uuid();
+                $secret = (string) Str::uuid();
                 $this->info('Go to '.url($secret).' to view the site while it is in maintenance mode.');
-                $this->call('down', ['--secret'=>$secret]);
+                $this->call('down', ['--secret' => $secret]);
             } else {
                 $this->call('down');
             }
@@ -200,25 +209,25 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Set the application key in the environment file.
+     *
      * @param  string  $key
-     * @return bool
      */
     protected function setKeyInEnvironmentFile($key): bool
     {
         $config = $this->laravel->get('config');
 
-        if (!$config instanceof \Illuminate\Config\Repository) {
+        if (! $config instanceof Repository) {
             return false;
         }
 
         $currentKey = $config['app.key'];
 
-        if (!is_string($currentKey)) {
+        if (! is_string($currentKey)) {
             return false;
         }
 
         try {
-            if (!parent::setKeyInEnvironmentFile($key)) {
+            if (! parent::setKeyInEnvironmentFile($key)) {
                 return false;
             }
         } catch (\Exception $e) {
@@ -232,6 +241,7 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Write a new environment file with the given key.
+     *
      * @param  string  $key
      */
     protected function writeNewEnvironmentFileWithOld($key): void
@@ -239,8 +249,8 @@ class RotateKey extends KeyGenerateCommand
         $environmentFilePath = app()->environmentFilePath();
         $contents = file_get_contents($environmentFilePath) ?: '';
 
-        if (!str_contains($contents, 'OLD_KEY=')) {
-            $contents.= PHP_EOL . 'OLD_KEY=';
+        if (! str_contains($contents, 'OLD_KEY=')) {
+            $contents .= PHP_EOL.'OLD_KEY=';
         }
 
         file_put_contents($environmentFilePath, preg_replace(
@@ -252,6 +262,7 @@ class RotateKey extends KeyGenerateCommand
 
     /**
      * Get a regex pattern that will match env OLD_KEY with any random key.
+     *
      * @return string
      */
     protected function keyReplacementPatternOld()

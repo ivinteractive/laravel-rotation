@@ -2,6 +2,7 @@
 
 namespace IvInteractive\Rotation;
 
+use Illuminate\Bus\Batch;
 use Illuminate\Bus\PendingBatch;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Encryption\Encrypter;
@@ -9,14 +10,17 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
 use IvInteractive\Rotation\Contracts\RotatesApplicationKey;
+use IvInteractive\Rotation\Events\ReencryptionFinished;
 use IvInteractive\Rotation\Exceptions\AlreadyReencryptedException;
 use IvInteractive\Rotation\Exceptions\ConfigurationException;
 use IvInteractive\Rotation\Exceptions\CouldNotParseIdentifierException;
 use IvInteractive\Rotation\Jobs\ReencryptionJob;
+use Symfony\Component\Console\Helper\ProgressBar;
 
 class Rotater implements RotatesApplicationKey
 {
     private Encrypter $oldEncrypter;
+
     private Encrypter $newEncrypter;
 
     private string $columnIdentifier = '';
@@ -25,19 +29,19 @@ class Rotater implements RotatesApplicationKey
     private array $recordCounts = [];
 
     /**
-     * @param string $oldKey The old base64-encoded key
-     * @param string $newKey The new base64-encoded key
+     * @param  string  $oldKey  The old base64-encoded key
+     * @param  string  $newKey  The new base64-encoded key
      */
     public function __construct(string $oldKey, string $newKey)
     {
         $oldCipher = config('rotation.cipher.old', config('app.cipher'));
         $newCipher = config('rotation.cipher.new', config('app.cipher'));
 
-        if (!is_string($oldCipher)) {
+        if (! is_string($oldCipher)) {
             throw new ConfigurationException('The old cipher must be a string. (config path: rotation.cipher.old)');
         }
 
-        if (!is_string($newCipher)) {
+        if (! is_string($newCipher)) {
             throw new ConfigurationException('The new cipher must be a string. (config path: rotation.cipher.new)');
         }
 
@@ -47,7 +51,6 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Set the identifier for the database column (table.id.column).
-     * @param string $columnIdentifier
      */
     public function setColumnIdentifier(string $columnIdentifier): void
     {
@@ -56,10 +59,8 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get chunked database records and push to the queue for re-encryption.
-     * @param  \Illuminate\Bus\PendingBatch                  $batch
-     * @param  \Symfony\Component\Console\Helper\ProgressBar $bar
      */
-    public function rotate(PendingBatch $batch, ?\Symfony\Component\Console\Helper\ProgressBar $bar=null): void
+    public function rotate(PendingBatch $batch, ?ProgressBar $bar = null): void
     {
         if ($bar !== null) {
             $bar->start();
@@ -67,20 +68,20 @@ class Rotater implements RotatesApplicationKey
 
         $chunkSize = config('rotation.chunk_size');
 
-        if (!is_int($chunkSize)) {
+        if (! is_int($chunkSize)) {
             throw new ConfigurationException('The rotation chunk size must be an integer. (config path: rotation.chunk_size)');
         }
 
         $records = app('db')->table($this->getTable())
-                            ->select([$this->getPrimaryKey(), $this->getColumn()])
-                            ->whereNotNull($this->getColumn())
-                            ->orderBy($this->getPrimaryKey())
-                            ->chunk($chunkSize, function ($records) use ($batch, $bar) {
-                                $batch->add([new ReencryptionJob($this->columnIdentifier, $records->pluck($this->getPrimaryKey())->toArray())]);
-                                if ($bar !== null) {
-                                    $bar->advance($records->count());
-                                }
-                            });
+            ->select([$this->getPrimaryKey(), $this->getColumn()])
+            ->whereNotNull($this->getColumn())
+            ->orderBy($this->getPrimaryKey())
+            ->chunk($chunkSize, function ($records) use ($batch, $bar) {
+                $batch->add([new ReencryptionJob($this->columnIdentifier, $records->pluck($this->getPrimaryKey())->toArray())]);
+                if ($bar !== null) {
+                    $bar->advance($records->count());
+                }
+            });
 
         if ($bar !== null) {
             $bar->finish();
@@ -89,28 +90,28 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Re-encrypt an individual database record.
-     * @param  \stdClass $record
      */
     public function rotateRecord(\stdClass $record): void
     {
         if ($reencrypted = $this->reencrypt($record->{$this->getColumn()})) {
             app('db')->table($this->getTable())
-                     ->where($this->getPrimaryKey(), $record->{$this->getPrimaryKey()})
-                     ->update([
-                        $this->getColumn() => $reencrypted,
-                     ]);
+                ->where($this->getPrimaryKey(), $record->{$this->getPrimaryKey()})
+                ->update([
+                    $this->getColumn() => $reencrypted,
+                ]);
         }
     }
 
     /**
      * Re-encrypt an encrypted value.
-     * @param  string $encryptedValue
+     *
      * @return string The value after encryption with the new key
      */
     public function reencrypt(string $encryptedValue): string
     {
         try {
             $decrypted = $this->decrypt($encryptedValue);
+
             return $this->encrypt($decrypted);
         } catch (AlreadyReencryptedException $e) {
             return $encryptedValue;
@@ -119,10 +120,11 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Decrypt the encrypted value with the old key.
-     * @param  string $encryptedValue
-     * @throws \IvInteractive\Rotation\Exceptions\AlreadyReencryptedException
-     * @throws \Illuminate\Contracts\Encryption\DecryptException
-     * @return mixed  The decrypted value
+     *
+     * @return mixed The decrypted value
+     *
+     * @throws AlreadyReencryptedException
+     * @throws DecryptException
      */
     protected function decrypt(string $encryptedValue)
     {
@@ -140,8 +142,9 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Encrypt the decrypted value with the new encryption key.
-     * @param  mixed   $value
-     * @return string  The re-encrypted value
+     *
+     * @param  mixed  $value
+     * @return string The re-encrypted value
      */
     protected function encrypt($value): string
     {
@@ -151,7 +154,7 @@ class Rotater implements RotatesApplicationKey
     /**
      * Parse the encryption key.
      *
-     * @param  string   $key The encoded key from the config
+     * @param  string  $key  The encoded key from the config
      * @return string
      */
     private function parseKey(string $key)
@@ -165,6 +168,7 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get the table for the currently-set column.
+     *
      * @return string The table name
      */
     public function getTable(): string
@@ -174,6 +178,7 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get the primary key for the currently-set column.
+     *
      * @return string The primary key column name
      */
     public function getPrimaryKey(): string
@@ -183,6 +188,7 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get the name for the currently-set column.
+     *
      * @return string The column name
      */
     public function getColumn(): string
@@ -192,25 +198,26 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get an element from the columnIdentifier property
-     * @param  int    $index
-     * @throws \IvInteractive\Rotation\Exceptions\CouldNotParseIdentifierException
-     * @return string
+     *
+     * @throws CouldNotParseIdentifierException
      */
     protected function getIdentifierElement(int $index): string
     {
-        if (($identifier = explode('.', $this->columnIdentifier)[$index] ?? null) === null)
-            throw new CouldNotParseIdentifierException('The table identifier could not be parsed: ' . $this->columnIdentifier);
+        if (($identifier = explode('.', $this->columnIdentifier)[$index] ?? null) === null) {
+            throw new CouldNotParseIdentifierException('The table identifier could not be parsed: '.$this->columnIdentifier);
+        }
 
         return $identifier;
     }
 
     /**
      * Get the number of records for the currently-set column.
-     * @return int  The count
+     *
+     * @return int The count
      */
     public function getCount(): int
     {
-        if (!array_key_exists($this->columnIdentifier, $this->recordCounts)) {
+        if (! array_key_exists($this->columnIdentifier, $this->recordCounts)) {
             $this->recordCounts[$this->columnIdentifier] = app('db')->table($this->getTable())->whereNotNull($this->getColumn())->count();
         }
 
@@ -219,7 +226,6 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get the old Encrypter.
-     * @return \Illuminate\Encryption\Encrypter|null
      */
     public function getOldEncrypter(): ?Encrypter
     {
@@ -228,7 +234,6 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Get the new Encrypter.
-     * @return \Illuminate\Encryption\Encrypter|null
      */
     public function getNewEncrypter(): ?Encrypter
     {
@@ -237,9 +242,8 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * The actions to run when the batch is complete.
-     * @param  \Illuminate\Bus\Batch  $batch
      */
-    public static function finish(\Illuminate\Bus\Batch $batch): void
+    public static function finish(Batch $batch): void
     {
         if (config('rotation.maintenance')) {
             Artisan::call('up');
@@ -255,25 +259,23 @@ class Rotater implements RotatesApplicationKey
 
         static::refreshConfig($batch);
 
-        event(new \IvInteractive\Rotation\Events\ReencryptionFinished($batch->toArray()));
+        event(new ReencryptionFinished($batch->toArray()));
     }
 
     /**
      * Make the job batch for the queue.
-     * @param  bool $withHorizon
-     * @return \Illuminate\Bus\PendingBatch
      */
-    public function makeBatch(bool $withHorizon=false): PendingBatch
+    public function makeBatch(bool $withHorizon = false): PendingBatch
     {
         $batch = Bus::batch([])
-                    ->name('reencryption_' . now()->format('Y-m-d_H:i:s'))
-                    ->withOption('horizon', $withHorizon)
-                    ->then([static::class, 'finish']);
+            ->name('reencryption_'.now()->format('Y-m-d_H:i:s'))
+            ->withOption('horizon', $withHorizon)
+            ->then([static::class, 'finish']);
 
         $connection = config('rotation.connection', 'default');
 
         if ($connection !== 'default') {
-            if (!is_string($connection)) {
+            if (! is_string($connection)) {
                 throw new ConfigurationException('The queue connection must be a string. (config path: rotation.connection)');
             }
 
@@ -283,7 +285,7 @@ class Rotater implements RotatesApplicationKey
         $queue = config('rotation.queue', 'default');
 
         if ($queue !== 'default') {
-            if (!is_string($queue)) {
+            if (! is_string($queue)) {
                 throw new ConfigurationException('The configured queue must be a string. (config path: rotation.queue)');
             }
             $batch->onQueue($queue);
@@ -294,7 +296,6 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Remove the old application key from the .env.
-     * @return void
      */
     protected static function removeOldKey(): void
     {
@@ -310,13 +311,12 @@ class Rotater implements RotatesApplicationKey
 
     /**
      * Set the new cipher in the app.php config file.
-     * @return void
      */
     protected static function setNewCipher(): void
     {
         $newCipher = config('rotation.cipher.new');
 
-        if (!is_string($newCipher)) {
+        if (! is_string($newCipher)) {
             return;
         }
 
@@ -325,17 +325,15 @@ class Rotater implements RotatesApplicationKey
 
         file_put_contents($configPath, preg_replace(
             '/\'cipher\'(\s*)\=\>(\s*)\'(.*)\'/',
-            '\'cipher\' => \'' . $newCipher . '\'',
+            '\'cipher\' => \''.$newCipher.'\'',
             $contents,
         ));
     }
 
     /**
      * Refresh the config and restart the queue.
-     * @param  \Illuminate\Bus\Batch $batch
-     * @return void
      */
-    protected static function refreshConfig(\Illuminate\Bus\Batch $batch): void
+    protected static function refreshConfig(Batch $batch): void
     {
         // Recache the config
         if (file_exists(app()->bootstrapPath('cache/config.php'))) {
@@ -345,7 +343,7 @@ class Rotater implements RotatesApplicationKey
         }
 
         // Restart the queue (the `horizon:terminate` command is only available in the console)
-        if (!$batch->options['horizon']) {
+        if (! $batch->options['horizon']) {
             Artisan::call('queue:restart');
         }
     }

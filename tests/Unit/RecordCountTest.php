@@ -3,9 +3,11 @@
 namespace IvInteractive\Rotation\Tests\Unit;
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use IvInteractive\Rotation\Exceptions\CouldNotParseIdentifierException;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class RecordCountTest extends \IvInteractive\Rotation\Tests\TestCase
+class RecordCountTest extends TestCase
 {
     use DatabaseMigrations;
 
@@ -13,7 +15,7 @@ class RecordCountTest extends \IvInteractive\Rotation\Tests\TestCase
 
     public const COUNT = 10;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
         $this->rotater = $this->makeRotater();
@@ -21,12 +23,12 @@ class RecordCountTest extends \IvInteractive\Rotation\Tests\TestCase
         User::factory()->count(static::COUNT)->create();
     }
 
-    public function testRecordCount()
+    public function test_record_count()
     {
         $this->assertSame(static::COUNT, $this->rotater->getCount());
     }
 
-    public function testRecordCountAfterChange()
+    public function test_record_count_after_change()
     {
         $this->rotater->setColumnIdentifier('users.id.name');
         $this->rotater->setColumnIdentifier('users.id.dob');
@@ -34,30 +36,30 @@ class RecordCountTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame(static::COUNT, $this->rotater->getCount());
     }
 
-    public function testRecordCountNonNull()
+    public function test_record_count_non_null()
     {
         $toEncrypt = 5;
 
         app('db')->table('users')
-                 ->take($toEncrypt)
-                 ->update([
-                    'dob' => null,
-                 ]);
+            ->take($toEncrypt)
+            ->update([
+                'dob' => null,
+            ]);
 
         $this->assertSame((static::COUNT - $toEncrypt), $this->rotater->getCount());
     }
 
-    public function testRecordCountNotSet()
+    public function test_record_count_not_set()
     {
-        $this->expectException(\IvInteractive\Rotation\Exceptions\CouldNotParseIdentifierException::class);
+        $this->expectException(CouldNotParseIdentifierException::class);
 
         $rotater = $this->makeRotater(false);
         $rotater->getCount();
     }
 
-    public function testRecordCountNotParseable()
+    public function test_record_count_not_parseable()
     {
-        $this->expectException(\IvInteractive\Rotation\Exceptions\CouldNotParseIdentifierException::class);
+        $this->expectException(CouldNotParseIdentifierException::class);
 
         $this->rotater->setColumnIdentifier('users..name');
         $this->rotater->setColumnIdentifier('.id.dob');

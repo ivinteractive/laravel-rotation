@@ -3,6 +3,7 @@
 namespace IvInteractive\Rotation;
 
 use Illuminate\Support\ServiceProvider;
+use IvInteractive\Rotation\Console\Commands\RotateKey;
 use IvInteractive\Rotation\Contracts\RotatesApplicationKey;
 use IvInteractive\Rotation\Exceptions\ConfigurationException;
 
@@ -26,7 +27,7 @@ class RotationServiceProvider extends ServiceProvider
 
             // Registering package commands.
             $this->commands([
-                \IvInteractive\Rotation\Console\Commands\RotateKey::class,
+                RotateKey::class,
             ]);
         }
     }
@@ -43,13 +44,13 @@ class RotationServiceProvider extends ServiceProvider
 
         $configExceptionMessage = 'The configured rotater class must be a class-string that implements IvInteractive\Rotation\Contracts\RotatesApplicationKey. (config path: rotation.rotater_class)';
 
-        if (!is_string($rotaterClass)) {
+        if (! is_string($rotaterClass)) {
             throw new ConfigurationException($configExceptionMessage);
         }
 
         $implementedClasses = class_implements($rotaterClass);
 
-        if (!is_array($implementedClasses) || !in_array(RotatesApplicationKey::class, $implementedClasses)) {
+        if (! is_array($implementedClasses) || ! in_array(RotatesApplicationKey::class, $implementedClasses)) {
             throw new ConfigurationException($configExceptionMessage);
         }
 

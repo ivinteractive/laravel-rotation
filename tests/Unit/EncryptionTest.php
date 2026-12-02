@@ -2,15 +2,19 @@
 
 namespace IvInteractive\Rotation\Tests\Unit;
 
+use Illuminate\Encryption\Encrypter;
 use IvInteractive\Rotation\Rotater;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
+class EncryptionTest extends TestCase
 {
     private $oldKey;
+
     private $newKey;
+
     private $rotater;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -20,7 +24,7 @@ class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->newKey = ($this->rotater->getNewEncrypter())->getKey();
     }
 
-    public function testDecryptionFunctionality()
+    public function test_decryption_functionality()
     {
         $value = 'Lorem ipsum dolor sit amet';
         $enc = $this->makeEncrypter($this->oldKey);
@@ -32,7 +36,7 @@ class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame($value, $decrypted);
     }
 
-    public function testEncryptionFunctionality()
+    public function test_encryption_functionality()
     {
         $value = 'Lorem ipsum dolor sit amet';
         $enc = $this->makeEncrypter($this->newKey);
@@ -44,7 +48,7 @@ class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame($value, $enc->decrypt($encrypted));
     }
 
-    public function testReencryptionFunctionality()
+    public function test_reencryption_functionality()
     {
         $value = 'Lorem ipsum dolor sit amet';
         $encOld = $this->makeEncrypter($this->oldKey);
@@ -58,7 +62,7 @@ class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertSame($value, $encNew->decrypt($reencrypted));
     }
 
-    public function testCipherChange()
+    public function test_cipher_change()
     {
         config([
             'app.cipher' => 'AES-128-CBC',
@@ -68,10 +72,10 @@ class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
             ],
         ]);
 
-        $this->oldKey = \Illuminate\Encryption\Encrypter::generateKey('AES-128-CBC');
+        $this->oldKey = Encrypter::generateKey('AES-128-CBC');
         $this->setEnvironmentKey('base64:'.base64_encode($this->oldKey));
 
-        $this->rotater = new \IvInteractive\Rotation\Rotater('base64:'.base64_encode($this->oldKey), 'base64:'.base64_encode($this->newKey));
+        $this->rotater = new Rotater('base64:'.base64_encode($this->oldKey), 'base64:'.base64_encode($this->newKey));
         $this->rotater->setColumnIdentifier('users.id.dob');
 
         $value = 'Lorem ipsum dolor sit amet';
@@ -91,6 +95,7 @@ class EncryptionTest extends \IvInteractive\Rotation\Tests\TestCase
         $class = new \ReflectionClass(Rotater::class);
         $method = $class->getMethod($methodName);
         $method->setAccessible(true);
+
         return $method;
     }
 }

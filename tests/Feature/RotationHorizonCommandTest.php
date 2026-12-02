@@ -4,15 +4,20 @@ namespace IvInteractive\Rotation\Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Bus;
+use IvInteractive\Rotation\RotationServiceProvider;
+use IvInteractive\Rotation\Tests\Resources\TestingServiceProvider;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
+use Laravel\Horizon\HorizonApplicationServiceProvider;
+use Laravel\Horizon\HorizonServiceProvider;
 
-class RotationHorizonCommandTest extends \IvInteractive\Rotation\Tests\TestCase
+class RotationHorizonCommandTest extends TestCase
 {
     use DatabaseMigrations;
 
     public const COUNT = 5;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -22,21 +27,21 @@ class RotationHorizonCommandTest extends \IvInteractive\Rotation\Tests\TestCase
         touch(app()->environmentFilePath());
     }
 
-    public function testRestartHorizon()
+    public function test_restart_horizon()
     {
         Bus::fake();
 
-        $this->artisan('rotation:run', ['--force'=>true, '--horizon'=>true])
-             ->assertExitCode(0);
+        $this->artisan('rotation:run', ['--force' => true, '--horizon' => true])
+            ->assertExitCode(0);
     }
 
     protected function getPackageProviders($app)
     {
         return [
-            \Laravel\Horizon\HorizonServiceProvider::class,
-            \Laravel\Horizon\HorizonApplicationServiceProvider::class,
-            \IvInteractive\Rotation\Tests\Resources\TestingServiceProvider::class,
-            \IvInteractive\Rotation\RotationServiceProvider::class,
+            HorizonServiceProvider::class,
+            HorizonApplicationServiceProvider::class,
+            TestingServiceProvider::class,
+            RotationServiceProvider::class,
         ];
     }
 }

@@ -6,26 +6,30 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use IvInteractive\Rotation\Events\ReencryptionFinished;
+use IvInteractive\Rotation\Listeners\SendFinishedNotification;
 use IvInteractive\Rotation\Notifications\Notifiable;
 use IvInteractive\Rotation\Notifications\ReencryptionFinishedNotification;
 use IvInteractive\Rotation\Tests\Resources\User;
+use IvInteractive\Rotation\Tests\TestCase;
 
-class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
+class RotationFinishedTest extends TestCase
 {
     use DatabaseMigrations;
 
     public const EMAIL_ADDRESS = 'jane.doe@example.org';
+
     public const SLACK_WEBHOOK_URL = 'https://hooks.slack.com/services/01234/4567/890';
 
     protected $rotater;
+
     protected $batch;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
         config(['queue.default' => 'database']);
-        config(['rotation.columns' =>  ['users.id.dob']]);
+        config(['rotation.columns' => ['users.id.dob']]);
         config(['rotation.notification.recipient.mail' => static::EMAIL_ADDRESS]);
         config(['rotation.notification.recipient.slack' => static::SLACK_WEBHOOK_URL]);
         touch(app()->environmentFilePath());
@@ -38,7 +42,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->rotater->rotate($this->batch);
     }
 
-    public function testNotificationSentViaMail()
+    public function test_notification_sent_via_mail()
     {
         Notification::fake();
 
@@ -47,7 +51,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->handleEvent();
 
         Notification::assertSentTo(
-            new Notifiable(),
+            new Notifiable,
             ReencryptionFinishedNotification::class,
             function ($notification, $channels, $notifiable) {
                 return $notifiable->routeNotificationForMail() === static::EMAIL_ADDRESS;
@@ -55,7 +59,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         );
     }
 
-    public function testNotificationSentViaSlack()
+    public function test_notification_sent_via_slack()
     {
         Notification::fake();
 
@@ -64,7 +68,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->handleEvent();
 
         Notification::assertSentTo(
-            new Notifiable(),
+            new Notifiable,
             ReencryptionFinishedNotification::class,
             function ($notification, $channels, $notifiable) {
                 return $notifiable->routeNotificationForSlack() === static::SLACK_WEBHOOK_URL;
@@ -72,7 +76,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         );
     }
 
-    public function testEventDispatched()
+    public function test_event_dispatched()
     {
         Event::fake();
 
@@ -84,7 +88,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         Event::assertDispatched(ReencryptionFinished::class);
     }
 
-    public function testDoesNotRemoveOldKey()
+    public function test_does_not_remove_old_key()
     {
         file_put_contents(app()->environmentFilePath(), 'OLD_KEY=base64:testing');
 
@@ -93,9 +97,9 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertStringContainsString('OLD_KEY=', file_get_contents(app()->environmentFilePath()));
     }
 
-    public function testDoesRemoveOldKey()
+    public function test_does_remove_old_key()
     {
-        config(['rotation.remove_old_key'=>true]);
+        config(['rotation.remove_old_key' => true]);
         file_put_contents(app()->environmentFilePath(), 'OLD_KEY=base64:testing');
 
         $batch = $this->batch->dispatch();
@@ -103,7 +107,7 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->assertStringNotContainsString('OLD_KEY=', file_get_contents(app()->environmentFilePath()));
     }
 
-    public function testDoesUpdateCipher()
+    public function test_does_update_cipher()
     {
         config([
             'rotation.remove_old_key' => true,
@@ -126,6 +130,6 @@ class RotationFinishedTest extends \IvInteractive\Rotation\Tests\TestCase
         $this->rotater::finish($batch);
 
         $event = new ReencryptionFinished($batch->toArray());
-        (new \IvInteractive\Rotation\Listeners\SendFinishedNotification())->handle($event);
+        (new SendFinishedNotification)->handle($event);
     }
 }
