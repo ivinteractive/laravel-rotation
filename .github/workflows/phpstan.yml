@@ -23,6 +23,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v2
+          extensions: redis
           coverage: none
 
       - name: Cache Composer dependencies
@@ -32,11 +33,7 @@ jobs:
           key: ${{ runner.os }}-${{ matrix.php }}-composer-${{ hashFiles('composer.lock', '*/composer.lock') }}
 
       - name: Install dependencies
-        uses: php-actions/composer@v6
-        with:
-          php_version: ${{ matrix.php }}
-          php_extensions: redis pcntl
-          command: update
+        run: composer update --prefer-dist
 
       - name: PHPStan Static Analysis
         uses: php-actions/phpstan@v3

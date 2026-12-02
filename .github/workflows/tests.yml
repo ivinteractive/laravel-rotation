@@ -41,11 +41,7 @@ jobs:
           key: ${{ runner.os }}-${{ matrix.php }}-composer-${{ hashFiles('composer.lock', '*/composer.lock') }}
 
       - name: Install dependencies
-        uses: php-actions/composer@v6
-        with:
-          php_version: ${{ matrix.php }}
-          php_extensions: redis pcntl
-          command: update
+        run: composer update --prefer-dist
 
       - name: Set ownership of vendor directory
         run: sudo chown -R $(id -u):$(id -g) ./vendor
