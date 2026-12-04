@@ -250,20 +250,32 @@ class RotateKey extends KeyGenerateCommand
             $contents .= PHP_EOL.'OLD_KEY=';
         }
 
-        file_put_contents($environmentFilePath, preg_replace(
-            $this->keyReplacementPatternOld(),
-            'OLD_KEY='.$key,
-            $contents,
-        ));
-    }
+        $previousKey = $key;
 
-    /**
-     * Get a regex pattern that will match env OLD_KEY with any random key.
-     *
-     * @return string
-     */
-    protected function keyReplacementPatternOld()
-    {
-        return "/^OLD_KEY\=(.*)/m";
+        if (! str_contains($contents, 'APP_PREVIOUS_KEYS=')) {
+            $contents .= PHP_EOL.'APP_PREVIOUS_KEYS=""';
+        } else {
+            $previousKey .= ',';
+        }
+
+        /** @var string */
+        $replaced = preg_replace(
+            [
+                "/^OLD_KEY\=(.*)/m",
+                "/^APP_PREVIOUS_KEYS\=(\"?)(.*)/m",
+            ],
+            [
+                'OLD_KEY='.$key,
+                'APP_PREVIOUS_KEYS="'.$previousKey.'$2',
+            ],
+            $contents,
+        );
+
+        /** Ensure that APP_PREVIOUS_KEYS value is quoted. */
+        file_put_contents($environmentFilePath, preg_replace(
+            "/^APP_PREVIOUS_KEYS\=(.*)[^\"\s]$/m",
+            'APP_PREVIOUS_KEYS=$1$2"',
+            $replaced,
+        ));
     }
 }
