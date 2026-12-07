@@ -273,7 +273,7 @@ class RotateKey extends KeyGenerateCommand
 
         /** Ensure that APP_PREVIOUS_KEYS value is quoted. */
         file_put_contents($environmentFilePath, preg_replace(
-            "/^APP_PREVIOUS_KEYS\=(.*)[^\"\s]$/m",
+            "/^APP_PREVIOUS_KEYS\=(.*)([^\"\s])$/m",
             'APP_PREVIOUS_KEYS=$1$2"',
             $replaced,
         ));

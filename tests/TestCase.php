@@ -30,6 +30,31 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
         file_put_contents(app()->environmentFilePath(), 'APP_KEY='.$this->environmentKey.PHP_EOL);
     }
 
+    /**
+     * @param int          $keyCount
+     * @param bool         $quoted
+     * @return list<string>
+     */
+    protected function setPreviousKeys(int $keyCount, bool $quoted=true): array
+    {
+        $path = app()->environmentFilePath();
+
+        $keys = [];
+
+        for ($i=0; $i<$keyCount; $i++) {
+            $keys[] = 'base64:' . base64_encode(Encrypter::generateKey('AES-256-GCM'));
+        }
+
+        $contents = file_get_contents($path);
+        $imploded = implode(',', $keys);
+
+        $line = 'APP_PREVIOUS_KEYS=' . ($quoted ? '"'.$imploded.'"' : $imploded);
+
+        file_put_contents($path, $contents . PHP_EOL . $line . PHP_EOL);
+
+        return $keys;
+    }
+
     protected function resetCipher()
     {
         $configPath = app()->configPath('app.php');

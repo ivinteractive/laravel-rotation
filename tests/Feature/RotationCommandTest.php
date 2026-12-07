@@ -72,6 +72,44 @@ class RotationCommandTest extends TestCase
         $this->assertStringContainsString('OLD_KEY='.$this->environmentKey, file_get_contents(app()->environmentFilePath()));
     }
 
+    public function test_sets_previous_keys()
+    {
+        $this->artisan('rotation:run', ['--force' => true]);
+        $this->assertStringContainsString('APP_PREVIOUS_KEYS="'.$this->environmentKey.'"', file_get_contents(app()->environmentFilePath()));
+    }
+
+    public function test_appends_previous_key_one_with_quotes()
+    {
+        $keys = $this->setPreviousKeys(1);
+
+        $this->artisan('rotation:run', ['--force' => true]);
+        $this->assertStringContainsString('APP_PREVIOUS_KEYS="'.$this->environmentKey.','.implode(',', $keys).'"', file_get_contents(app()->environmentFilePath()));
+    }
+
+    public function test_appends_previous_key_multiple_with_quotes()
+    {
+        $keys = $this->setPreviousKeys(2);
+
+        $this->artisan('rotation:run', ['--force' => true]);
+        $this->assertStringContainsString('APP_PREVIOUS_KEYS="'.$this->environmentKey.','.implode(',', $keys).'"', file_get_contents(app()->environmentFilePath()));
+    }
+
+    public function test_appends_previous_key_one_without_quotes()
+    {
+        $keys = $this->setPreviousKeys(1, false);
+
+        $this->artisan('rotation:run', ['--force' => true]);
+        $this->assertStringContainsString('APP_PREVIOUS_KEYS="'.$this->environmentKey.','.implode(',', $keys).'"', file_get_contents(app()->environmentFilePath()));
+    }
+
+    public function test_appends_previous_key_multiple_without_quotes()
+    {
+        $keys = $this->setPreviousKeys(2, false);
+
+        $this->artisan('rotation:run', ['--force' => true]);
+        $this->assertStringContainsString('APP_PREVIOUS_KEYS="'.$this->environmentKey.','.implode(',', $keys).'"', file_get_contents(app()->environmentFilePath()));
+    }
+
     public function test_sets_maintenance_mode_secret()
     {
         if ($this->laravelVersion() < 9) {
