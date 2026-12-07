@@ -112,13 +112,9 @@ class RotationCommandTest extends TestCase
 
     public function test_sets_maintenance_mode_secret()
     {
-        if ($this->laravelVersion() < 9) {
-            $this->markTestSkipped(
-                'The `expectsOutputToContain` method is not available.'
-            );
-        }
         config(['rotation.maintenance-secret' => true]);
         $this->artisan('rotation:run', ['--force' => true])
-            ->expectsOutputToContain('to view the site while it is in maintenance mode.');
+            ->expectsOutputToContain('to view the site while it is in maintenance mode.')
+            ->assertExitCode(0);
     }
 }
